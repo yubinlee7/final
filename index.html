@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <!-- 1. Reset CSS : 브라우저 기본 스타일 초기화 -->
+    <link rel="stylesheet" href="./style/reset.css" />
+    <!-- 2. Main CSS : 우리가 작성한 디자인 적용 -->
+    <link rel="stylesheet" href="./style/style.css" />
+    <!-- 3. jQuery Library : jQuery CDN 연결-->
+    <script
+      src="https://code.jquery.com/jquery-4.0.0.min.js"
+      integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao="
+      crossorigin="anonymous"
+    ></script>
+    <!-- 4. My JavaScript : 우리가 작성한 스크립트 코드 연결 -->
+    <script src="./js/script.js" defer></script>
+  </head>
+  <body>
+    <!-- 숫자 -->
+    <img class="top202" src="./assets/202top.png" />
+    <img class="bottom202" src="./assets/202bottom.png" />
+
+    <!-- 장식 -->
+    <img class="decoration" src="./assets/decoration.png" />
+
+    <!-- 리본 67 -->
+    <main class="stage">
+      <!-- 1512 x 861 = original image size; scales to the window, keeps the ratio -->
+      <svg
+        id="scene"
+        viewBox="0 0 1512 861"
+        preserveAspectRatio="xMidYMid meet"
+        xmlns="http://www.w3.org/2000/svg"
+        xmlns:xlink="http://www.w3.org/1999/xlink"
+      >
+        <defs>
+          <!-- clip the ink to the picture so strokes that run off the edge are cut cleanly -->
+          <clipPath id="frame">
+            <rect x="0" y="0" width="1512" height="861" />
+          </clipPath>
+        </defs>
+        <!-- static background (everything that is not red) -->
+
+        <g class="ink" clip-path="url(#frame)">
+          <!-- Ribbon tail + digit (filled, variable width).
+             script.js builds each shape from a centerline + width list (data.js).
+             The digit is split across the picture (bottom-right = top half,
+             top-left = bottom half), so the same shape is shown twice:
+             as-is, and shifted by (-dx, -861) with <use>. Both always match. -->
+          <g id="chain6">
+            <path id="c6" class="vw" data-dx="733" data-dy="861" />
+            <use href="#c6" xlink:href="#c6" transform="translate(-733 -861)" />
+          </g>
+          <g id="chain7">
+            <!-- tail + bar (meets the curve from the left) -->
+            <path id="c7" class="vw" data-dx="728" data-dy="861" />
+            <use href="#c7" xlink:href="#c7" transform="translate(-728 -861)" />
+            <!-- diagonal (v6 cut / TL half; both halves stay in sync) -->
+            <path id="c7d" class="vw" data-dx="728" data-dy="861" />
+            <use
+              href="#c7d"
+              xlink:href="#c7d"
+              transform="translate(-728 -861)"
+            />
+            <!-- flick: the diagonal's continuation, on top at the corner -->
+            <path id="c7f" class="vw" data-dx="728" data-dy="861" />
+            <use
+              href="#c7f"
+              xlink:href="#c7f"
+              transform="translate(-728 -861)"
+            />
+          </g>
+
+          <!-- bow: every piece starts at the knot, so it can be pulled back into it -->
+          <g id="bow">
+            <path class="vw bow" data-key="tailL" data-order="0" />
+            <path class="vw bow" data-key="streamer" data-order="1" />
+            <path class="vw bow" data-key="loopLL" data-order="2" />
+            <path class="vw bow" data-key="loopUL" data-order="3" />
+            <path class="vw bow" data-key="loopUR" data-order="4" />
+            <path class="vw bow" data-key="loopRL" data-order="5" />
+            <path class="vw bow" data-key="loopRS" data-order="6" />
+            <path class="vw bow" data-key="loopRM" data-order="7" />
+            <ellipse id="knot" cx="1352" cy="127" rx="12" ry="10" />
+            <!-- invisible click area -->
+            <circle id="hit" cx="1345" cy="125" r="130" />
+          </g>
+        </g>
+      </svg>
+    </main>
+    <!-- 검은 양 -->
+    <img class="redstar" src="./assets/redstar.png" />
+    <img class="blacksheep" src="./assets/blacksheep.png" />
+
+    <!-- 붉은 양 -->
+    <img class="blackstar hidden" src="./assets/blackstar.png" />
+    <img class="sheep hidden" src="./assets/sheeps1.png" />
+    <img class="sheep hidden" src="./assets/sheeps2.png" />
+    <img class="sheep hidden" src="./assets/sheeps3.png" />
+    <img class="sheep hidden" src="./assets/sheeps4.png" />
+    <img class="sheep hidden" src="./assets/sheeps5.png" />
+  </body>
+</html>

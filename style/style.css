@@ -1,0 +1,104 @@
+/* 배경 */
+body {
+  background-image: url("../assets/background.png");
+  background-size: cover;
+  background-attachment: fixed;
+  background-position: center center;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* 숫자 */
+.top202 {
+  position: absolute;
+}
+.bottom202 {
+  position: absolute;
+  bottom: 0px;
+  right: 180px;
+}
+
+.decoration {
+  position: absolute;
+  bottom: 0px;
+}
+
+/* 리본 67 */
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+#scene {
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vh * 1512 / 861);
+  max-height: calc(100vw * 861 / 1512);
+}
+
+.ink path,
+.ink use {
+  fill: var(--ink, #8e2a2a);
+  fill-rule: nonzero;
+  stroke: none;
+}
+#knot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-20deg);
+  fill: var(--ink, #8e2a2a);
+}
+
+/* click target + subtle hover */
+#hit {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+#bow {
+  transition: filter 0.25s ease;
+}
+
+#bow.busy #hit {
+  cursor: progress;
+}
+
+.blacksheep {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+.redstar {
+  cursor: pointer;
+  position: fixed;
+  top: 43%;
+  left: 52%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+/* 양 5장 모두 같은 위치 */
+.sheep {
+  position: fixed;
+  top: 50%;
+  left: 49%;
+  transform: translate(-50%, -50%);
+}
+
+/* blackstar: 기존 위치는 그대로 두고 회전만 더해요 */
+.blackstar {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  cursor: pointer;
+  z-index: 10;
+}
