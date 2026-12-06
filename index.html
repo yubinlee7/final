@@ -18,6 +18,35 @@
     <script src="./js/script.js" defer></script>
   </head>
   <body>
+    <!-- 오프닝: 접힌 종이를 클릭하면 펼쳐지고, 좌측 하단 모서리를 클릭하면 다시 접혀요 (js/script.js 맨 끝 블록) -->
+    <!-- data-digit: 붉은 숫자 상태(2026 = 6, 2027 = 7)마다 영상이 따로 있어요 -->
+    <div class="opening sticker-on" id="opening">
+      <video
+        class="opening-video opening-fwd show"
+        data-digit="6"
+        muted
+        playsinline
+        preload="auto"
+        poster="./assets/opening-poster.jpg"
+      >
+        <source src="./assets/opening.mp4" type="video/mp4" />
+        <source src="./assets/opening.webm" type="video/webm" />
+      </video>
+      <video class="opening-video opening-rev" data-digit="6" muted playsinline preload="auto">
+        <source src="./assets/opening-reverse.mp4" type="video/mp4" />
+        <source src="./assets/opening-reverse.webm" type="video/webm" />
+      </video>
+      <video class="opening-video opening-fwd" data-digit="7" muted playsinline preload="none">
+        <source src="./assets/opening-7.mp4" type="video/mp4" />
+      </video>
+      <video class="opening-video opening-rev" data-digit="7" muted playsinline preload="none">
+        <source src="./assets/opening-reverse-7.mp4" type="video/mp4" />
+      </video>
+      <!-- 스티커: 이것을 눌러야만 종이가 열려요 (떼어지는 모션 → 펼치기). 다시 접히면 다시 붙어요 -->
+      <button type="button" class="opening-sticker" aria-label="open the card">
+        <img class="opening-sticker-img" src="./assets/sticker.png" alt="Happy New Year" draggable="false" />
+      </button>
+    </div>
     <!-- 숫자 -->
     <img class="top202" src="./assets/202top.png" />
     <img class="bottom202" src="./assets/202bottom.png" />
@@ -90,6 +119,19 @@
         </g>
       </svg>
     </main>
+    <!-- 붉은 숫자 왼쪽 위 반쪽: 202top처럼 왼쪽 위에 붙어요 -->
+    <svg
+      id="sceneTL"
+      viewBox="0 0 1512 861"
+      xmlns="http://www.w3.org/2000/svg"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
+    >
+      <use href="#c6" xlink:href="#c6" transform="translate(-733 -861)" />
+      <use href="#c7" xlink:href="#c7" transform="translate(-728 -861)" />
+      <use href="#c7d" xlink:href="#c7d" transform="translate(-728 -861)" />
+      <use href="#c7f" xlink:href="#c7f" transform="translate(-728 -861)" />
+    </svg>
+
     <!-- 검은 양 -->
     <img class="redstar" src="./assets/redstar.png" />
     <img class="blacksheep" src="./assets/blacksheep.png" />

@@ -1722,43 +1722,908 @@ const blacksheep = document.querySelector(".blacksheep");
 const blackstar = document.querySelector(".blackstar");
 const sheeps = document.querySelectorAll(".sheep");
 
+/* ===== 양 · 별 전환 속도 ===== */
 const INTERVAL = 300; // 양이 바뀌는 간격(ms)
+const CROSSFADE = 0; // 양 프레임 크로스페이드(ms). CSS --sheep-crossfade 와 맞춰요
+const STAGGER = 0; // 다음 장이 먼저 나타난 뒤, 이전 장이 사라지기까지의 간격(ms)
+const SCENE_FADE = 400; // 첫 화면 ↔ 양 장면 전환(ms). CSS --sheep-scene-fade 와 맞춰요
+/* ========================== */
+
+document.documentElement.style.setProperty(
+  "--sheep-crossfade",
+  CROSSFADE + "ms",
+);
+document.documentElement.style.setProperty(
+  "--sheep-scene-fade",
+  SCENE_FADE + "ms",
+);
 
 let timer = null;
+let staggerTimer = null;
+let sceneTimer = null;
 let index = 0;
 let rot = 0;
+let mode = "idle"; // idle | playing — 연속 클릭해도 상태가 섞이지 않게
+
+let lockUntil = 0; // 장면 전환이 끝날 때까지 반대 클릭을 무시
+
+function setMode(next) {
+  mode = next;
+  document.body.dataset.sheepMode = next;
+}
+function isLocked() {
+  return performance.now() < lockUntil;
+}
+function armLock() {
+  lockUntil = performance.now() + SCENE_FADE;
+}
+setMode("idle");
+redstar.classList.add("ready");
+
+function clearSheepTimers() {
+  clearInterval(timer);
+  clearTimeout(timer);
+  clearTimeout(staggerTimer);
+  clearTimeout(sceneTimer);
+  timer = staggerTimer = sceneTimer = null;
+}
 
 function step() {
-  sheeps[index].classList.add("hidden");
+  const prev = sheeps[index];
   index = (index + 1) % sheeps.length;
-  sheeps[index].classList.remove("hidden");
+  const next = sheeps[index];
+  // 다음 장이 먼저 들어와서 빈 순간이 없고, 조금 뒤에 이전 장이 빠져요
+  next.classList.remove("hidden");
+  clearTimeout(staggerTimer);
+  staggerTimer = setTimeout(() => prev.classList.add("hidden"), STAGGER);
 
   rot += 45; // 시계방향 45도, 중간 동작 없이 바로 바뀜
   blackstar.style.setProperty("--rot", rot + "deg");
 }
 
 function start() {
-  if (timer) return;
-  // 첫 화면 숨기기
+  if (mode !== "idle" || isLocked()) return;
+  setMode("playing");
+  armLock();
+  clearSheepTimers();
+  // 첫 화면은 부드럽게 사라지고, 양 + blackstar가 페이드 인
   redstar.classList.add("hidden");
+  redstar.classList.remove("ready");
   blacksheep.classList.add("hidden");
-  // 애니메이션 화면 보이기
+  blackstar.classList.remove("ready");
   index = 0;
-  sheeps[0].classList.remove("hidden");
+  sheeps.forEach((s, i) => {
+    s.classList.add("scene-anim");
+    s.classList.toggle("hidden", i !== 0);
+  });
   blackstar.classList.remove("hidden");
-  timer = setInterval(step, INTERVAL);
+  // 첫 양이 자리를 잡은 뒤 프레임 순환 시작, blackstar 클릭 허용
+  timer = setTimeout(() => {
+    sheeps.forEach((s) => s.classList.remove("scene-anim"));
+    blackstar.classList.add("ready");
+    timer = setInterval(step, INTERVAL);
+  }, SCENE_FADE);
 }
 
 function stop() {
-  clearInterval(timer);
-  timer = null;
-  // 애니메이션 화면 숨기기
-  sheeps.forEach((s) => s.classList.add("hidden"));
+  if (mode === "idle" || isLocked()) return;
+  setMode("idle");
+  armLock();
+  clearSheepTimers();
+  // 양 장면은 부드럽게 사라지고, 첫 화면이 다시 페이드 인
+  sheeps.forEach((s) => {
+    s.classList.add("scene-anim");
+    s.classList.add("hidden");
+  });
   blackstar.classList.add("hidden");
-  // 첫 화면 다시 보이기
+  blackstar.classList.remove("ready");
   redstar.classList.remove("hidden");
+  redstar.classList.remove("ready");
   blacksheep.classList.remove("hidden");
+  sceneTimer = setTimeout(() => {
+    sheeps.forEach((s) => s.classList.remove("scene-anim"));
+    redstar.classList.add("ready");
+  }, SCENE_FADE);
 }
 
 redstar.addEventListener("click", start);
 blackstar.addEventListener("click", stop);
+
+/* ---------- 촛불로 비춰보는 효과 (종이 질감 + 일렁이는 빛) ---------- */
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  // 1) 한지 느낌 종이 질감
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="paper"><svg width="100%" height="100%" xmlns="${NS}">
+      <filter id="paperNoise">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feComponentTransfer><feFuncA type="table" tableValues="0 0.5"/></feComponentTransfer>
+      </filter>
+      <filter id="paperFiber">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.08" numOctaves="2" seed="7"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feComponentTransfer><feFuncA type="table" tableValues="0 0.3"/></feComponentTransfer>
+      </filter>
+      <rect width="100%" height="100%" filter="url(#paperFiber)"/>
+      <rect width="100%" height="100%" filter="url(#paperNoise)"/>
+    </svg></div>
+    <div class="candle-dark"></div>
+    <div class="candle-glow"></div>`,
+  );
+
+  const dark = document.querySelector(".candle-dark").style;
+  const glow = document.querySelector(".candle-glow").style;
+
+  // 마우스를 부드럽게 따라가는 촛불 위치
+  let tx = innerWidth / 2,
+    ty = innerHeight / 2;
+  let x = tx,
+    y = ty;
+  addEventListener("pointermove", (e) => {
+    tx = e.clientX;
+    ty = e.clientY;
+  });
+
+  // 촛불 일렁임: 여러 사인파를 섞어서 불규칙하게
+  function loop(now) {
+    const t = now / 1000;
+    x += (tx - x) * 0.12;
+    y += (ty - y) * 0.12;
+    const flicker =
+      Math.sin(t * 7.3) * 0.5 +
+      Math.sin(t * 13.1 + 1.3) * 0.3 +
+      Math.sin(t * 2.1) * 0.2;
+    const r = 170 + flicker * 10; // 빛 크기
+    const a = 0.85 + flicker * 0.08; // 빛 세기
+    const fx = x + Math.sin(t * 3.7) * 2; // 불꽃이 살짝 흔들림
+    const fy = y + Math.cos(t * 4.9) * 2;
+    for (const s of [dark, glow]) {
+      s.setProperty("--x", fx + "px");
+      s.setProperty("--y", fy + "px");
+      s.setProperty("--r", r + "px");
+    }
+    glow.setProperty("--a", a.toFixed(3));
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ---------- 빈 곳 클릭 시 점묘 별 ---------- */
+(() => {
+  const SRC = "./assets/clickstar.png";
+  const MAX = 25; // 최대 개수 (넘으면 오래된 별부터 사라짐)
+  const H_MIN = 50; // 높이 최소(px)
+  const H_MAX = 230; // 높이 최대(px)
+  const LIFE = 4000; // 별이 머무는 시간(ms), 지나면 사라짐
+  const TILT = 7; // 기울기 최대 각도
+  const SKIP =
+    "a,button,input,textarea,select,label,.redstar,.blackstar,.sheep,.blacksheep,.top202,.bottom202,.decoration,#hit,#knot";
+
+  const layer = document.createElement("div");
+  layer.className = "click-stars";
+  document.body.appendChild(layer);
+
+  const stars = [];
+
+  function isEmptySpace(el) {
+    if (
+      !el ||
+      el === document ||
+      el === document.documentElement ||
+      el === document.body
+    )
+      return true;
+    if (el.closest && el.closest(SKIP)) return false;
+    // 리본·붉은 숫자 경로 위는 빈 공간이 아님
+    const t = el.tagName && el.tagName.toLowerCase();
+    if (
+      (t === "path" || t === "use" || t === "ellipse") &&
+      el.closest(".ink, #scene, #sceneTL, #bow")
+    )
+      return false;
+    return true;
+  }
+
+  function fadeStar(star) {
+    const i = stars.indexOf(star);
+    if (i < 0) return;
+    stars.splice(i, 1);
+    star.classList.add("out");
+    star.addEventListener("animationend", () => star.remove(), { once: true });
+  }
+  function fadeOldest() {
+    if (stars[0]) fadeStar(stars[0]);
+  }
+
+  function spawn(x, y) {
+    if (stars.length >= MAX) fadeOldest();
+    const img = document.createElement("img");
+    img.className = "click-star";
+    img.src = SRC;
+    img.alt = "";
+    const h = H_MIN + Math.pow(Math.random(), 1.4) * (H_MAX - H_MIN); // 작은 별이 조금 더 자주
+    // 거의 세워진 채 아주 살짝만 기울기
+    const tilt = (Math.random() + Math.random() - 1) * TILT;
+    img.style.left = x + "px";
+    img.style.top = y + "px";
+    img.style.setProperty("--h", h.toFixed(1) + "px");
+    img.style.setProperty("--tilt", tilt.toFixed(2) + "deg");
+    img.addEventListener("error", () => {
+      img.remove();
+      const i = stars.indexOf(img);
+      if (i >= 0) stars.splice(i, 1);
+    });
+    layer.appendChild(img);
+    stars.push(img);
+    setTimeout(() => fadeStar(img), LIFE + Math.random() * 1500);
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.button) return;
+      // 에셋 위를 눌러도 별 생성 (원래 클릭 기능은 그대로 동작)
+      spawn(e.clientX, e.clientY);
+    },
+    true,
+  );
+})();
+
+/* ---------- 좌측 하단 모서리 접힘 + 새해 인사 ---------- */
+(() => {
+  /* ===== 여기만 고치면 돼요 ===== */
+  // 새해 인사: 한 항목 = 한 줄. 접힌 날개(종이 뒷면)에 접힘선을 따라 놓여요.
+  const GREETING_LINES = [
+    "May the coming year",
+    "bring clarity, courage,",
+    "and grace.",
+  ];
+  const GREETING_YEAR = "2027"; // 작은 포인트 글자 (필요 없으면 "" 로)
+  const REST = 28; // 평소 접힌 크기(px) - 살짝 힌트
+  const OPEN = 320; // hover했을 때 접히는 크기(px) (CSS .curl 의 width/height보다 작게)
+  const HOT = 190; // 이 크기의 모서리 삼각형 안으로 마우스가 들어오면 열려요
+  /* =============================== */
+
+  const SIZE = 400; // .curl 박스와 같은 크기, SVG 좌표
+
+  const font = document.createElement("link");
+  font.rel = "stylesheet";
+  font.href =
+    "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap";
+  document.head.appendChild(font);
+
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="curl" aria-hidden="true">
+      <svg class="curl-art" viewBox="0 0 ${SIZE} ${SIZE}" preserveAspectRatio="xMinYMax meet">
+        <defs>
+          <linearGradient id="curlDeskGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#141010"/>
+            <stop offset="55%" stop-color="#1c1614"/>
+            <stop offset="100%" stop-color="#2a2220"/>
+          </linearGradient>
+          <filter id="curlWood" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.42" numOctaves="3" seed="9" stitchTiles="stitch"/>
+            <feColorMatrix type="matrix" values="0 0 0 0 0.16  0 0 0 0 0.10  0 0 0 0 0.07  0 0 0 0.55 0"/>
+          </filter>
+          <filter id="curlFlapShadow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="b"/>
+            <feOffset in="b" dx="7" dy="-5" result="o"/>
+            <feComponentTransfer in="o" result="s">
+              <feFuncA type="linear" slope="0.38"/>
+            </feComponentTransfer>
+            <feGaussianBlur in="SourceAlpha" stdDeviation="3.5" result="b2"/>
+            <feOffset in="b2" dx="2" dy="-1" result="o2"/>
+            <feComponentTransfer in="o2" result="s2">
+              <feFuncA type="linear" slope="0.28"/>
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode in="s"/>
+              <feMergeNode in="s2"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <linearGradient id="curlFlapGrad" gradientUnits="userSpaceOnUse" x1="0" y1="400" x2="200" y2="200">
+            <stop offset="0%" stop-color="#c9b48c"/>
+            <stop offset="7%" stop-color="#f7f0dc"/>
+            <stop offset="16%" stop-color="#efe4c8"/>
+            <stop offset="48%" stop-color="#e5d4b0"/>
+            <stop offset="100%" stop-color="#cbb892"/>
+          </linearGradient>
+          <pattern id="curlPaper" width="180" height="180" patternUnits="userSpaceOnUse">
+            <rect width="180" height="180" fill="transparent"/>
+            <rect width="180" height="180" filter="url(#curlPaperNoise)"/>
+          </pattern>
+          <filter id="curlPaperNoise" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+            <feColorMatrix type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.26  0 0 0 0 0.16  0 0 0 0.22 -0.04"/>
+          </filter>
+          <clipPath id="curlDeskClip"><path d=""/></clipPath>
+        </defs>
+        <g clip-path="url(#curlDeskClip)">
+          <rect width="${SIZE}" height="${SIZE}" fill="url(#curlDeskGrad)"/>
+          <rect width="${SIZE}" height="${SIZE}" filter="url(#curlWood)" opacity="0.7" style="mix-blend-mode:overlay"/>
+          <path class="curl-desk-shade" fill="transparent"/>
+        </g>
+        <g filter="url(#curlFlapShadow)">
+          <path class="curl-flap-shape" fill="url(#curlFlapGrad)"/>
+          <path class="curl-flap-shape curl-flap-tex" fill="url(#curlPaper)" opacity="0.55"/>
+        </g>
+      </svg>
+      <div class="curl-flap-clip"><div class="curl-text">${GREETING_LINES.join("<br>")}${GREETING_YEAR ? `<span class="curl-year">${GREETING_YEAR}</span>` : ""}</div></div>
+    </div>`,
+  );
+
+  const curl = document.querySelector(".curl");
+  const deskClip = document.querySelector("#curlDeskClip path");
+  const flapShape = document.querySelectorAll(".curl-flap-shape");
+  const deskShade = document.querySelector(".curl-desk-shade");
+  const flapGrad = document.querySelector("#curlFlapGrad");
+
+  // 접힌 선에 아주 살짝 곡선을 줘서 종이가 구부러지는 느낌을 내요
+  function geometry(s) {
+    const H = SIZE;
+    const bulge = s * 0.07;
+    const mx = s / 2,
+      my = H - s / 2;
+    // 책상 쪽으로 살짝 볼록 (모서리 방향)
+    const qx = mx - bulge * Math.SQRT1_2;
+    const qy = my + bulge * Math.SQRT1_2;
+    const fold = `${s},${H} Q ${qx.toFixed(1)},${qy.toFixed(1)} 0,${H - s}`;
+    return {
+      desk: `M 0,${H} L ${s},${H} Q ${qx.toFixed(1)},${qy.toFixed(1)} 0,${H - s} Z`,
+      flap: `M ${fold} L ${s},${H - s} Z`,
+      // 접힌 선 바로 아래, 책상에 내리는 맞닿은 그림자
+      shade: `M ${s},${H} Q ${qx.toFixed(1)},${qy.toFixed(1)} 0,${H - s} L ${s * 0.12},${H - s * 0.12} Z`,
+      // 원통처럼 보이는 그라데이션: 접힌 선 → 날개 끝
+      g1: [mx, my],
+      g2: [s, H - s],
+    };
+  }
+
+  function applyPaths(s) {
+    const g = geometry(s);
+    deskClip.setAttribute("d", g.desk);
+    flapShape.forEach((p) => p.setAttribute("d", g.flap));
+    deskShade.setAttribute("d", g.shade);
+    deskShade.setAttribute("fill", "rgba(0,0,0,0.42)");
+    flapGrad.setAttribute("x1", g.g1[0]);
+    flapGrad.setAttribute("y1", g.g1[1]);
+    flapGrad.setAttribute("x2", g.g2[0]);
+    flapGrad.setAttribute("y2", g.g2[1]);
+  }
+
+  let s = REST,
+    v = 0,
+    target = REST,
+    raf = 0,
+    last = 0;
+  const OMEGA = 5.6; // 낮을수록 더 천천히, 감쇠비 1이라 되튕기지 않아요
+
+  function apply() {
+    curl.style.setProperty("--s", s.toFixed(1) + "px");
+    const t = Math.max(0, Math.min(1, (s - REST - 50) / 130));
+    curl.style.setProperty("--t", t.toFixed(3));
+    applyPaths(s);
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    // 임계감쇠 스프링: 부드럽게 자리를 잡고, 되튕기지는 않아요
+    const acc = -OMEGA * OMEGA * (s - target) - 2 * OMEGA * v;
+    v += acc * dt;
+    s += v * dt;
+    if (Math.abs(target - s) < 0.15 && Math.abs(v) < 0.8) {
+      s = target;
+      v = 0;
+      raf = 0;
+      apply();
+      return;
+    }
+    apply();
+    raf = requestAnimationFrame(frame);
+  }
+  function go(next) {
+    if (target === next && raf) return;
+    target = next;
+    if (!raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function check(e) {
+    const x = e.clientX,
+      u = innerHeight - e.clientY;
+    go(x + u < (target > REST ? OPEN + 36 : HOT) ? OPEN : REST);
+  }
+  addEventListener("pointermove", check, { passive: true });
+  addEventListener("pointerdown", check, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => go(REST));
+  apply();
+  window.cornerCurl = { open: () => go(OPEN), close: () => go(REST) };
+})();
+
+/* ---------- 오프닝: 접힌 종이를 클릭하면 펼쳐지고, 좌측 하단 모서리를 클릭하면 다시 접혀요 ---------- */
+(() => {
+  /* ===== 여기만 고치면 돼요 ===== */
+  const SWAP_AT = 4.9; // 펼치는 영상이 이 시간(초)을 지나면 실제 사이트로 바꿔요 (종이가 다 펼쳐진 뒤)
+  const FADE = 600; // 영상 → 사이트로 바뀌는 시간(ms)
+  const REFOLD_FADE = 450; // 다시 접을 때 영상이 나타나는 시간(ms)
+  const CORNER = 320; // 좌측 하단 모서리 클릭 범위 (모서리 접힘 OPEN 크기와 같게)
+  /* ============================ */
+
+  const box = document.getElementById("opening");
+  if (!box) return;
+  const root = document.documentElement;
+  const videos = [...box.querySelectorAll(".opening-video")];
+  const pick = (kind, d) =>
+    videos.find(
+      (v) => v.classList.contains("opening-" + kind) && v.dataset.digit == d,
+    ) || videos.find((v) => v.classList.contains("opening-" + kind));
+  if (!pick("fwd", 6)) return;
+
+  // idle(접힘, 클릭 대기) → opening(펼치는 중) → revealing(사이트로 바뀌는 중)
+  // → open(사이트) → preparing(사이트를 처음 모습으로 되돌리는 중) → refolding(다시 접는 중) → idle
+  let state = "idle";
+  let run = 0; // 오래된 타이머가 새 동작을 건드리지 않게
+  let foldedDigit = digit(); // 지금 접혀 있는 카드 안의 숫자
+  const bad = new Set(); // 재생할 수 없는 영상
+
+  root.classList.add("is-opening");
+
+  // 지금 붉은 숫자 (리본 코드의 current: 6 = 2026, 7 = 2027)
+  function digit() {
+    try {
+      return current;
+    } catch (e) {
+      return 6;
+    }
+  }
+  function ribbonBusy() {
+    try {
+      return playing;
+    } catch (e) {
+      return false;
+    }
+  }
+  const sheepRunning = () => document.body.dataset.sheepMode === "playing";
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // H.264(mp4)를 확실히 재생할 수 있으면 mp4, 아니면 webm(VP9)
+  function pickSource(v) {
+    const s = v.querySelectorAll("source");
+    if (s.length > 1) {
+      const mp4 = v.canPlayType('video/mp4; codecs="avc1.640028"');
+      const webm = v.canPlayType('video/webm; codecs="vp9"');
+      if (mp4 !== "probably" && webm) {
+        v.src = s[1].getAttribute("src");
+        v.load();
+      }
+    }
+    v.addEventListener("error", () => bad.add(v));
+    if (s.length) s[s.length - 1].addEventListener("error", () => bad.add(v));
+  }
+  // 포스터가 없어도 첫 장면이 보이게 살짝 앞으로 넘겨 둬요
+  function showFirstFrame(v) {
+    const seek = () => {
+      try {
+        if (v.paused) v.currentTime = 0.001;
+      } catch (e) {}
+    };
+    if (v.readyState >= 2) seek();
+    else v.addEventListener("loadeddata", seek, { once: true });
+  }
+  // 영상이 첫 장면을 보여줄 수 있을 때까지 (최대 ms) 기다려요
+  function ready(v, ms = 3000) {
+    if (!v || bad.has(v)) return Promise.resolve(false);
+    if (v.readyState >= 2) return Promise.resolve(true);
+    if (v.preload === "none") {
+      v.preload = "auto";
+      v.load();
+    }
+    return new Promise((res) => {
+      const ok = () => res(true);
+      v.addEventListener("loadeddata", ok, { once: true });
+      setTimeout(() => res(v.readyState >= 2), ms);
+    });
+  }
+  function show(v) {
+    videos.forEach((x) => x.classList.toggle("show", x === v));
+  }
+  videos.forEach((v) => {
+    pickSource(v);
+    if (v.preload !== "none") showFirstFrame(v);
+  });
+
+  /* ---------- 스티커 (떼어지는 모션 / 다시 붙는 모션) ---------- */
+  const sticker = box.querySelector(".opening-sticker");
+  const stickerImg = sticker && sticker.querySelector(".opening-sticker-img");
+  let stickerBroken = !sticker || !stickerImg;
+  let stickerReady = true; // 붙어 있고 눌러도 되는 상태
+  let peelRun = 0;
+  const VIDEO_W = 1606,
+    VIDEO_H = 902; // 영상 크기
+  const PAPER_CX = 812,
+    PAPER_CY = 451,
+    PAPER_W = 589; // 영상 속 접힌 종이의 가운데와 너비
+  const STICKER_RATIO = 0.5; // 스티커 너비 = 접힌 종이 너비의 30%
+  const PEEL_MS = 760; // 스티커가 떼어지는 시간
+  const VIDEO_START_AT = 560; // 떼어지는 도중 이 시점(ms)에 종이가 펼쳐지기 시작해요
+  if (stickerImg) {
+    stickerImg.addEventListener("error", () => {
+      stickerBroken = true;
+      if (sticker) sticker.style.display = "none";
+    });
+    if (stickerImg.complete && !stickerImg.naturalWidth) stickerBroken = true;
+  }
+
+  // 영상은 object-fit: cover 이므로 같은 계산으로 스티커를 접힌 종이 가운데에 놓아요
+  function placeSticker() {
+    if (!sticker) return;
+    const k = Math.max(innerWidth / VIDEO_W, innerHeight / VIDEO_H);
+    const ox = (innerWidth - VIDEO_W * k) / 2,
+      oy = (innerHeight - VIDEO_H * k) / 2;
+    sticker.style.setProperty("--sx", (ox + PAPER_CX * k).toFixed(1) + "px");
+    sticker.style.setProperty("--sy", (oy + PAPER_CY * k).toFixed(1) + "px");
+    sticker.style.setProperty(
+      "--sw",
+      (PAPER_W * k * STICKER_RATIO).toFixed(1) + "px",
+    );
+  }
+  placeSticker();
+  addEventListener("resize", placeSticker);
+
+  const PAD = 1.0; // 접힌 부분이 바깥으로 나올 여유 (스티커 크기 배수)
+  let canvas = null,
+    ctx = null,
+    flap = null,
+    fctx = null,
+    sMin = null;
+  const easeIn = (p) => 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(p, 0.85)); // 부드럽게 들리기 시작해서 끝에서 살짝 느려져요
+  function ensureCanvas() {
+    if (canvas) return;
+    canvas = document.createElement("canvas");
+    canvas.className = "opening-sticker-canvas";
+    sticker.appendChild(canvas);
+    ctx = canvas.getContext("2d");
+    flap = document.createElement("canvas");
+    fctx = flap.getContext("2d");
+  }
+  // 오른쪽 아래 모서리에서 대각선 안쪽으로 가장 가까운 불투명 픽셀까지의 거리
+  function contentStart(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const x = c.getContext("2d");
+    x.drawImage(stickerImg, 0, 0);
+    let best = (w + h) / Math.SQRT2;
+    try {
+      const d = x.getImageData(0, 0, w, h).data;
+      for (let yy = 0; yy < h; yy += 3)
+        for (let xx = 0; xx < w; xx += 3)
+          if (d[(yy * w + xx) * 4 + 3] > 40)
+            best = Math.min(best, (w - xx + (h - yy)) * Math.SQRT1_2);
+    } catch (e) {
+      best = 0;
+    }
+    return best;
+  }
+  // 오른쪽 아래 모서리부터 대각선으로 접혀 올라가요. p: 0(붙어 있음) → 1(거의 다 떼어짐)
+  function drawPeel(p) {
+    p = Math.max(0, Math.min(1, p || 0));
+    const w = stickerImg.naturalWidth,
+      h = stickerImg.naturalHeight;
+    const cw = Math.round(w * (1 + 2 * PAD)),
+      ch = Math.round(h * (1 + 2 * PAD));
+    const ox = Math.round(w * PAD),
+      oy = Math.round(h * PAD);
+    if (canvas.width !== cw) {
+      canvas.width = flap.width = cw;
+      canvas.height = flap.height = ch;
+      // 스티커 상자(=이미지 비율) 기준 % 로 여유 공간을 포함해 크게 깔아요
+      canvas.style.width = (1 + 2 * PAD) * 100 + "%";
+      canvas.style.height = (1 + 2 * PAD) * 100 + "%";
+      canvas.style.left = -PAD * 100 + "%";
+      canvas.style.top = -PAD * 100 + "%";
+    }
+    const diag = (w + h) / Math.SQRT2; // 모서리에서 반대쪽 모서리까지 거리
+    // 모서리의 투명한 여백은 건너뛰고, 실제 스티커 모양이 시작되는 곳부터 바로 들려요
+    if (sMin == null) sMin = contentStart(w, h);
+    const s0 = sMin * 0.9;
+    const s = s0 + (diag * 0.82 - s0) * easeIn(p);
+    // 접힘 방향: 모서리(C)에서 안쪽으로 향하는 단위벡터 n, 접힘선은 n·(P−C) = s
+    const nx = -Math.SQRT1_2,
+      ny = -Math.SQRT1_2,
+      cx = w,
+      cy = h;
+    const T = 4000; // 반평면을 그릴 때 충분히 큰 값
+    const px = -ny,
+      py = nx; // 접힘선 방향
+    const fx = cx + nx * s,
+      fy = cy + ny * s; // 접힘선 위의 한 점
+    const half = (sign) => {
+      // 접힘선의 한쪽 반평면 (sign=+1: 안쪽(남는 쪽), −1: 모서리 쪽(들리는 쪽))
+      return [
+        [fx + px * T, fy + py * T],
+        [fx - px * T, fy - py * T],
+        [fx - px * T + sign * nx * T, fy - py * T + sign * ny * T],
+        [fx + px * T + sign * nx * T, fy + py * T + sign * ny * T],
+      ];
+    };
+    const poly = (c, pts) => {
+      c.beginPath();
+      pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
+      c.closePath();
+    };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    fctx.setTransform(1, 0, 0, 1, 0, 0);
+    fctx.clearRect(0, 0, cw, ch);
+    // --- 남아 있는 부분 (접힘선 안쪽)
+    ctx.save();
+    ctx.translate(ox, oy);
+    poly(ctx, half(+1));
+    ctx.clip();
+    ctx.drawImage(stickerImg, 0, 0, w, h);
+    // 들린 날개 아래로 드리운 그림자 (접힘선에서 멀어질수록 옅게)
+    ctx.globalCompositeOperation = "source-atop";
+    const sh = ctx.createLinearGradient(fx, fy, fx + nx * 46, fy + ny * 46);
+    sh.addColorStop(0, "rgba(0,0,0,0.55)");
+    sh.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sh;
+    ctx.fillRect(fx - 3000, fy - 3000, 6000, 6000);
+    ctx.restore();
+    // --- 들린 날개: 접힘선 기준으로 뒤집어서 (스티커 뒷면은 연한 종이색)
+    if (s > 0.5) {
+      fctx.save();
+      fctx.translate(ox, oy);
+      // 뒤집힌 날개가 놓이는 쪽(접힘선 안쪽 반평면)으로 클립
+      poly(fctx, half(+1));
+      fctx.clip();
+      // 접힘선 기준 반사: P' = R·P + (C − R·C + 2·s·n)
+      const a = 1 - 2 * nx * nx,
+        b = -2 * nx * ny,
+        d = 1 - 2 * ny * ny;
+      const tx = cx - (a * cx + b * cy) + 2 * s * nx;
+      const ty = cy - (b * cx + d * cy) + 2 * s * ny;
+      fctx.transform(a, b, b, d, tx, ty);
+      fctx.drawImage(stickerImg, 0, 0, w, h);
+      fctx.restore();
+      // 뒷면 색: 앞면 모양(알파)을 따라 밝은 종이색 + 접힘선 쪽이 약간 어두운 그라데이션
+      fctx.save();
+      fctx.globalCompositeOperation = "source-atop";
+      fctx.translate(ox, oy);
+      const g = fctx.createLinearGradient(
+        fx,
+        fy,
+        fx + nx * Math.min(s, 120),
+        fy + ny * Math.min(s, 120),
+      );
+      g.addColorStop(0, "rgba(120,100,85,0.95)");
+      g.addColorStop(0.18, "rgba(238,228,212,0.97)");
+      g.addColorStop(1, "rgba(250,244,232,0.97)");
+      fctx.fillStyle = g;
+      fctx.fillRect(fx - 3000, fy - 3000, 6000, 6000);
+      fctx.restore();
+      ctx.drawImage(flap, 0, 0);
+    }
+  }
+
+  // 스티커 클릭 → 떼어지는 모션 → 종이 펼치기
+  function peel() {
+    if (state !== "idle" || !stickerReady) return;
+    stickerReady = false;
+    state = "peeling";
+    const id = ++peelRun;
+    ensureCanvas();
+    sticker.classList.remove("attach");
+    sticker.classList.add("peeling");
+    try {
+      drawPeel(0);
+    } catch (err) {
+      sticker.classList.add("flyoff");
+      state = "idle";
+      return open();
+    }
+    const t0 = performance.now();
+    let started = false;
+    (function tick(now) {
+      if (id !== peelRun) return;
+      const t = Math.max(0, now - t0);
+      drawPeel(Math.min(1, t / PEEL_MS));
+      if (!started && t >= VIDEO_START_AT) {
+        started = true;
+        state = "idle"; // open()이 idle에서만 시작해요
+        sticker.classList.add("flyoff");
+        open();
+      }
+      if (t < PEEL_MS + 50) requestAnimationFrame(tick);
+      else drawPeel(1);
+    })(t0);
+  }
+
+  // 종이가 다 접히면 스티커가 위에서 내려와 다시 붙어요
+  function attachSticker() {
+    if (!sticker || stickerBroken) {
+      stickerReady = true;
+      return;
+    }
+    placeSticker();
+    sticker.classList.remove("peeling", "flyoff", "attach");
+    void sticker.offsetWidth;
+    box.classList.add("sticker-on");
+    sticker.classList.add("attach");
+    const id = run;
+    stickerReady = false;
+    setTimeout(() => {
+      if (id !== run) return;
+      sticker.classList.remove("attach");
+      stickerReady = true;
+    }, 700);
+  }
+
+  const setFade = (ms) => box.style.setProperty("--opening-fade", ms + "ms");
+  const inCorner = (e) => e.clientX + (innerHeight - e.clientY) < CORNER;
+
+  // window 캡처 단계에서 가장 먼저 클릭을 받아요
+  // → 오프닝 중 클릭과 모서리 클릭은 별 생성 등 사이트로 전달되지 않아요
+  function guard(e) {
+    const click = e.type === "click" && !e.button;
+    if (state === "open") {
+      if (click && inCorner(e)) {
+        e.stopPropagation();
+        refold();
+      }
+      return;
+    }
+    e.stopPropagation();
+    // 종이는 스티커를 눌러야만 열려요 (다른 곳 클릭은 아무 일도 없어요)
+    if (click && state === "idle") {
+      const onSticker =
+        sticker &&
+        !stickerBroken &&
+        e.target.closest &&
+        e.target.closest(".opening-sticker");
+      if (onSticker && stickerReady) peel();
+      else if (!sticker || stickerBroken) open(); // 스티커 이미지가 없으면 예전처럼 누르면 열려요
+    }
+  }
+  ["click", "pointerdown", "mousedown", "touchend"].forEach((t) =>
+    window.addEventListener(t, guard, true),
+  );
+
+  function playUntil(v, endAt, done) {
+    const id = run;
+    const finish = () => {
+      if (id === run) done();
+    };
+    if (!v || bad.has(v)) return finish();
+    try {
+      v.currentTime = 0;
+    } catch (e) {}
+    const p = v.play();
+    if (p && p.catch) p.catch(finish); // 재생이 안 되면 바로 다음 단계로
+    const end = () => endAt || v.duration || 7;
+    (function watch() {
+      if (id !== run) return;
+      if (v.ended || v.currentTime >= end() - 0.02) return finish();
+      requestAnimationFrame(watch);
+    })();
+    setTimeout(finish, (end() + 4) * 1000); // 혹시 멈춰도 다음 단계로
+  }
+
+  // 클릭 → 펼치기 (접혀 있던 카드의 숫자 그대로)
+  async function open() {
+    if (state !== "idle") return;
+    state = "opening";
+    run++;
+    const id = run;
+    box.classList.add("playing");
+    setTimeout(() => {
+      if (id === run) box.classList.remove("sticker-on"); // 날아간 스티커는 치워요
+    }, 600);
+    let v = pick("fwd", foldedDigit);
+    if (!(await ready(v, 1500))) v = pick("fwd", 6);
+    if (id !== run) return;
+    show(v);
+    playUntil(v, SWAP_AT + 0.02, reveal);
+  }
+
+  // 다 펼쳐지면 → 실제 사이트로
+  function reveal() {
+    if (state !== "opening") return;
+    state = "revealing";
+    run++;
+    const id = run;
+    setFade(FADE);
+    box.classList.add("fade");
+    root.classList.remove("is-opening");
+    setTimeout(() => {
+      if (id !== run) return;
+      box.classList.add("gone");
+      videos.forEach((v) => v.pause());
+      state = "open";
+      // 다른 숫자용 영상은 사이트가 열린 뒤에 미리 받아 둬요
+      videos.forEach((v) => {
+        if (v.preload === "none") {
+          v.preload = "auto";
+          v.load();
+        }
+      });
+    }, FADE + 60);
+  }
+
+  // 좌측 하단 모서리 클릭 → (사이트를 처음 모습으로 되돌린 뒤) 다시 접기
+  async function refold() {
+    if (state !== "open") return;
+    state = "preparing";
+    run++;
+    const id = run;
+    if (window.cornerCurl) window.cornerCurl.close(); // 모서리 접힘이 먼저 스르르 내려가요
+    const curlDown = wait(450);
+
+    // 1) 양 애니메이션이 돌고 있으면 원래 장면(redstar + 검은 양)으로 부드럽게
+    for (let i = 0; i < 20 && sheepRunning(); i++) {
+      try {
+        stop(); // 양 코드의 stop (장면 페이드 400ms)
+      } catch (e) {}
+      if (!sheepRunning()) {
+        await wait(480);
+        break;
+      }
+      await wait(100); // 장면 전환 중이면 끝날 때까지
+    }
+    // 2) 리본이 움직이는 중이면 끝날 때까지 기다려요
+    for (let i = 0; i < 100 && ribbonBusy(); i++) await wait(100);
+    await curlDown;
+    if (id !== run) return;
+
+    // 3) 지금 숫자에 맞는 '다시 접기' 영상 (첫 장면 = 지금 사이트 모습)
+    const d = digit();
+    let rev = pick("rev", d);
+    if (rev && rev.dataset.digit != d) rev = null; // 숫자가 다른 영상은 쓰지 않아요
+    const useRev = await ready(rev, 3000);
+    if (id !== run) return;
+    state = "refolding";
+    foldedDigit = d;
+    root.classList.add("is-opening");
+    const fwd = pick("fwd", d);
+    try {
+      fwd.pause();
+      fwd.currentTime = 0.001; // 다 접힌 뒤 바로 보일 첫 장면 준비
+    } catch (e) {}
+    if (useRev) {
+      try {
+        rev.pause();
+        rev.currentTime = 0.001;
+      } catch (e) {}
+      show(rev);
+    } else show(fwd);
+    box.classList.add("playing");
+    setFade(REFOLD_FADE);
+    box.classList.remove("gone");
+    void box.offsetWidth; // display 적용 뒤에 페이드가 시작되게
+    box.classList.remove("fade");
+    setTimeout(() => {
+      if (id !== run) return;
+      if (useRev) playUntil(rev, 0, () => folded(fwd));
+      else folded(fwd);
+    }, REFOLD_FADE + 30);
+  }
+
+  // 다 접히면 → 처음처럼 클릭을 기다려요
+  function folded(fwd) {
+    if (state !== "refolding") return;
+    run++;
+    show(fwd);
+    videos.forEach((v) => {
+      if (v !== fwd) v.pause();
+    });
+    box.classList.remove("playing");
+    state = "idle";
+    attachSticker();
+  }
+})();

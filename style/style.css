@@ -31,11 +31,26 @@ body {
   display: grid;
   place-items: center;
 }
+/* 리본 + 숫자 오른쪽 아래 반쪽: 202bottom처럼 오른쪽 아래에 붙어요 */
 #scene {
-  width: 100%;
-  height: 100%;
-  max-width: calc(100vh * 1512 / 861);
-  max-height: calc(100vw * 861 / 1512);
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 1512px;
+  height: 861px;
+}
+
+/* 숫자 왼쪽 위 반쪽: 202top처럼 왼쪽 위에 붙어요 */
+#sceneTL {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1512px;
+  height: 861px;
+  pointer-events: none; /* 별이나 양 클릭을 막지 않게 */
+}
+#sceneTL use {
+  fill: var(--ink, #8e2a2a);
 }
 
 .ink path,
@@ -65,40 +80,373 @@ body {
   cursor: progress;
 }
 
+/* 양 · 별 전환 (속도는 아래 변수와 js의 INTERVAL/CROSSFADE/STAGGER/SCENE_FADE를 맞춰요) */
+:root {
+  --sheep-crossfade: 0ms; /* 양 프레임이 겹치며 바뀌는 시간 */
+  --sheep-scene-fade: 400ms; /* 첫 화면 ↔ 양 장면이 바뀌는 시간 */
+}
+
 .blacksheep {
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--sc, 1));
   z-index: 10;
+  opacity: 1;
+  transition: opacity var(--sheep-scene-fade) ease, transform var(--sheep-scene-fade) ease;
 }
 .redstar {
   cursor: pointer;
   position: fixed;
   top: 43%;
   left: 52%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--sc, 1));
   z-index: 20;
+  opacity: 1;
+  pointer-events: none; /* .ready 가 붙은 뒤에만 클릭 */
+  transition: opacity var(--sheep-scene-fade) ease, transform var(--sheep-scene-fade) ease;
+}
+.redstar.ready {
+  pointer-events: auto;
 }
 
-.hidden {
-  visibility: hidden;
-}
-
-/* 양 5장 모두 같은 위치 */
+/* 양 5장 모두 같은 위치, 겹쳐 두고 투명도로 크로스페이드 */
 .sheep {
   position: fixed;
   top: 50%;
   left: 49%;
   transform: translate(-50%, -50%);
+  z-index: 9;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity var(--sheep-crossfade) ease;
+}
+.sheep:not(.hidden) {
+  z-index: 10;
+}
+.sheep.scene-anim {
+  transition-duration: var(--sheep-scene-fade);
 }
 
-/* blackstar: 기존 위치는 그대로 두고 회전만 더해요 */
+/* blackstar: 기존 위치는 그대로, 회전은 딱딱 끊고, 나타날 때만 투명도 페이드 */
 .blackstar {
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); /* 회전은 transition 없음 */
   cursor: pointer;
-  z-index: 10;
+  z-index: 12;
+  opacity: 1;
+  pointer-events: none; /* .ready 가 붙은 뒤에만 클릭 (페이드 중 더블클릭으로 바로 꺼지지 않게) */
+  transition: opacity var(--sheep-scene-fade) ease;
+}
+.blackstar.ready {
+  pointer-events: auto;
+}
+
+/* 숨김은 요소 규칙보다 뒤에, 더 구체적인 선택자로 — opacity:1 에 가려지지 않게 */
+.redstar.hidden,
+.blacksheep.hidden,
+.blackstar.hidden,
+.sheep.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.redstar.hidden,
+.blacksheep.hidden {
+  --sc: 0.94;
+}
+
+/* 촛불로 비춰보는 효과 */
+.paper,
+.candle-dark,
+.candle-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* 클릭을 막지 않게 */
+}
+/* 종이 질감 */
+.paper {
+  z-index: 90;
+  mix-blend-mode: multiply;
+  opacity: 0.4;
+}
+/* 빛이 닿지 않는 곳은 따뜻하게 어둡게 */
+.candle-dark {
+  z-index: 91;
+  mix-blend-mode: multiply;
+  background: radial-gradient(
+    circle calc(var(--r, 260px) * 2.2) at var(--x, 50%) var(--y, 50%),
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0) 25%,
+    rgba(120, 90, 60, 0.55) 70%,
+    rgba(60, 40, 25, 0.75) 100%
+  );
+}
+/* 촛불 빛 */
+.candle-glow {
+  z-index: 92;
+  mix-blend-mode: soft-light;
+  opacity: var(--a, 0.85);
+  background: radial-gradient(
+    circle var(--r, 260px) at var(--x, 50%) var(--y, 50%),
+    rgba(255, 190, 110, 0.9) 0%,
+    rgba(255, 170, 90, 0.35) 45%,
+    rgba(255, 160, 80, 0) 100%
+  );
+}
+
+/* 빈 곳 클릭 시 생기는 점묘 별 */
+.click-stars {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40; /* 촛불(90+)보다 아래, 별이 촛불에 비치도록 */
+}
+.click-star {
+  position: absolute;
+  height: var(--h, 150px);
+  width: auto;
+  /* 교차점(하얀 중심)이 클릭 위치에 오도록. 이미지는 아래 줄기가 더 김 */
+  transform-origin: 49.5% 40.5%;
+  transform: translate(-49.5%, -40.5%) rotate(var(--tilt, 0deg)) scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+  filter: brightness(1);
+  animation: clickstar-in 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+}
+.click-star.out {
+  animation: clickstar-out 1.2s ease-in forwards;
+}
+@keyframes clickstar-in {
+  0% {
+    opacity: 0;
+    transform: translate(-49.5%, -40.5%) rotate(var(--tilt, 0deg)) scale(0.35);
+    filter: brightness(2.2);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(-49.5%, -40.5%) rotate(var(--tilt, 0deg)) scale(1.08);
+    filter: brightness(1.35);
+  }
+  70% {
+    filter: brightness(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-49.5%, -40.5%) rotate(var(--tilt, 0deg)) scale(1);
+    filter: brightness(1);
+  }
+}
+@keyframes clickstar-out {
+  to {
+    opacity: 0;
+    transform: translate(-49.5%, -40.5%) rotate(var(--tilt, 0deg)) scale(0.85);
+    filter: brightness(1.4);
+  }
+}
+
+/* ---------- 좌측 하단 모서리 접힘 (hover하면 살짝 접혀 올라가요) ---------- */
+/* --s = 접힌 크기(px). JS가 REST ~ OPEN 사이로 부드럽게 바꿔요. 촛불(z 90+) 아래, 별(z 40) 아래 */
+.curl {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 400px;
+  height: 400px;
+  z-index: 30;
+  pointer-events: none; /* 클릭을 막지 않게 */
+  --s: 28px;
+  --t: 0; /* 새해 인사 투명도 */
+}
+.curl-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.curl-flap-clip {
+  position: absolute;
+  inset: 0;
+  /* 날개 밖으로 글씨가 나가지 않게 (직선 근사, 곡률보다 살짝 안쪽) */
+  -webkit-clip-path: polygon(var(--s) 100%, 0 calc(100% - var(--s)), var(--s) calc(100% - var(--s)));
+  clip-path: polygon(var(--s) 100%, 0 calc(100% - var(--s)), var(--s) calc(100% - var(--s)));
+}
+/* 접힌 종이 뒷면 위의 새해 인사 (접힌 날개 삼각형 안) */
+.curl-text {
+  position: absolute;
+  left: calc(var(--s) * 0.72);
+  top: calc(100% - var(--s) * 0.72);
+  opacity: var(--t);
+  color: #8e2a2a; /* 사이트 잉크색 */
+  font-family: "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(12px, calc(var(--s) * 0.058), 23px);
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transform-origin: center center;
+  pointer-events: none;
+}
+.curl-text .curl-year {
+  display: block;
+  margin-top: 0.45em;
+  font-size: 0.62em;
+  letter-spacing: 0.32em;
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* ---------- 오프닝 (클릭하면 종이가 펼쳐지고, 좌측 하단 모서리를 클릭하면 다시 접혀요) ---------- */
+/* z-index 85: 사이트(별 40, 모서리 30, 양 10~20)보다 위, 촛불(종이 질감 90, 어둠 91, 빛 92)보다 아래
+   → 오프닝 영상에도 사이트와 똑같이 촛불 어둠·빛이 비쳐서, 바뀔 때 밝기 차이가 없어요 */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  /* 영상이 뜨기 전에도 접힌 종이가 바로 보이게 */
+  background: #140e0b url("../assets/opening-poster.jpg") center / cover no-repeat;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity var(--opening-fade, 600ms) ease;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.opening-video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+}
+/* 영상은 여러 개(펼치기/접기 × 숫자 상태), 지금 쓰는 하나만 보여요 */
+.opening-video {
+  visibility: hidden;
+}
+.opening-video.show {
+  visibility: visible;
+}
+.opening.fade {
+  opacity: 0;
+  pointer-events: none;
+}
+.opening.gone {
+  display: none;
+}
+/* 스티커: 접힌 종이 가운데에 붙어 있어요. 위치·크기는 JS가 영상(cover)에 맞춰 --sx/--sy/--sw 로 정해요 */
+.opening {
+  cursor: default;
+}
+.opening-sticker {
+  position: absolute;
+  left: var(--sx, 50.5%);
+  top: var(--sy, 50%);
+  width: var(--sw, 170px);
+  aspect-ratio: 447 / 276;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%) rotate(var(--srot, -3deg));
+  cursor: pointer;
+  display: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition: filter 0.25s ease;
+}
+.opening.sticker-on .opening-sticker {
+  display: block;
+}
+.opening-sticker-img,
+.opening-sticker-canvas {
+  position: absolute;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  /* 붙어 있는 느낌의 살짝 번지는 그림자 */
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.5)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+  transition: transform 0.25s ease;
+}
+.opening-sticker-img {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.opening-sticker-canvas {
+  display: none;
+}
+.opening-sticker.peeling .opening-sticker-img {
+  display: none;
+}
+.opening-sticker.peeling .opening-sticker-canvas {
+  display: block;
+}
+/* 살짝 들뜨는 hover */
+.opening-sticker:hover:not(.peeling) .opening-sticker-img,
+.opening-sticker:focus-visible .opening-sticker-img {
+  transform: translateY(-2px) scale(1.035);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+}
+/* 떼어진 뒤 날아가며 사라져요 */
+.opening-sticker.flyoff {
+  animation: sticker-flyoff 0.55s cubic-bezier(0.3, 0.1, 0.5, 1) forwards;
+  pointer-events: none;
+}
+@keyframes sticker-flyoff {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--srot, -3deg));
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + 46px), calc(-50% - 84px)) rotate(14deg) scale(1.22);
+  }
+}
+/* 다시 접힌 뒤: 위에서 살짝 크게 내려와 꾹 눌려 붙어요 */
+.opening-sticker.attach {
+  animation: sticker-attach 0.65s cubic-bezier(0.25, 0.7, 0.3, 1) both;
+}
+@keyframes sticker-attach {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 54px)) rotate(-11deg) scale(1.28);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, calc(-50% - 4px)) rotate(var(--srot, -3deg)) scale(1.04);
+  }
+  78% {
+    transform: translate(-50%, -50%) rotate(var(--srot, -3deg)) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--srot, -3deg)) scale(1);
+  }
+}
+.opening-sticker.attach .opening-sticker-img {
+  animation: sticker-press 0.65s ease-out both;
+}
+@keyframes sticker-press {
+  0%, 55% {
+    filter: drop-shadow(0 14px 9px rgba(0, 0, 0, 0.3)) drop-shadow(0 22px 18px rgba(0, 0, 0, 0.2));
+  }
+  100% {
+    filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.5)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+  }
+}
+/* 오프닝 영상이 덮고 있는 동안 모서리 접힘은 숨겨요 */
+html.is-opening .curl {
+  visibility: hidden;
 }
