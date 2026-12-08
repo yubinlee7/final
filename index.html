@@ -33,19 +33,42 @@
         <source src="./assets/opening.mp4" type="video/mp4" />
         <source src="./assets/opening.webm" type="video/webm" />
       </video>
-      <video class="opening-video opening-rev" data-digit="6" muted playsinline preload="auto">
+      <video
+        class="opening-video opening-rev"
+        data-digit="6"
+        muted
+        playsinline
+        preload="auto"
+      >
         <source src="./assets/opening-reverse.mp4" type="video/mp4" />
         <source src="./assets/opening-reverse.webm" type="video/webm" />
       </video>
-      <video class="opening-video opening-fwd" data-digit="7" muted playsinline preload="none">
+      <video
+        class="opening-video opening-fwd"
+        data-digit="7"
+        muted
+        playsinline
+        preload="none"
+      >
         <source src="./assets/opening-7.mp4" type="video/mp4" />
       </video>
-      <video class="opening-video opening-rev" data-digit="7" muted playsinline preload="none">
+      <video
+        class="opening-video opening-rev"
+        data-digit="7"
+        muted
+        playsinline
+        preload="none"
+      >
         <source src="./assets/opening-reverse-7.mp4" type="video/mp4" />
       </video>
       <!-- 스티커: 이것을 눌러야만 종이가 열려요 (떼어지는 모션 → 펼치기). 다시 접히면 다시 붙어요 -->
       <button type="button" class="opening-sticker" aria-label="open the card">
-        <img class="opening-sticker-img" src="./assets/sticker.png" alt="Happy New Year" draggable="false" />
+        <img
+          class="opening-sticker-img"
+          src="./assets/sticker.png"
+          alt="Happy New Year"
+          draggable="false"
+        />
       </button>
     </div>
     <!-- 숫자: Fraunces(Italic, 600, opsz 144)를 거친 잉크 질감의 벡터로 만든 이미지예요 (assets/year-*.svg).
@@ -53,6 +76,9 @@
 
     <!-- 장식 -->
     <img class="decoration" src="./assets/decoration.png" />
+
+    <!-- 텍스트 -->
+    <img class="text" src="./assets/text.png" />
 
     <!-- 리본 67 -->
     <main class="stage">
@@ -70,15 +96,37 @@
             <rect x="0" y="0" width="1512" height="861" />
           </clipPath>
           <!-- 붉은 숫자를 리본이 그리는 것처럼 드러내는 마스크 (script.js 가 점을 이어 그려요) -->
-          <mask id="m6" maskUnits="userSpaceOnUse" x="1150" y="600" width="400" height="450">
+          <mask
+            id="m6"
+            maskUnits="userSpaceOnUse"
+            x="1150"
+            y="600"
+            width="400"
+            height="450"
+          >
             <path id="k6" data-dx="689" data-dy="849" />
           </mask>
-          <mask id="m7" maskUnits="userSpaceOnUse" x="1150" y="600" width="400" height="450">
+          <mask
+            id="m7"
+            maskUnits="userSpaceOnUse"
+            x="1150"
+            y="600"
+            width="400"
+            height="450"
+          >
             <path id="k7a" data-dx="689" data-dy="849" />
           </mask>
         </defs>
         <!-- 검은 202 (오른쪽 아래 반쪽) -->
-        <image class="bottom202" href="./assets/year-202.svg" xlink:href="./assets/year-202.svg" x="736" y="734" width="549" height="229" />
+        <image
+          class="bottom202"
+          href="./assets/year-202.svg"
+          xlink:href="./assets/year-202.svg"
+          x="736"
+          y="734"
+          width="549"
+          height="229"
+        />
 
         <g class="ink" clip-path="url(#frame)">
           <!-- Ribbon tail + digit (filled, variable width).
@@ -89,12 +137,32 @@
           <g id="chain6">
             <!-- 리본 꼬리 + Fraunces 6 (마스크로 그려져요) -->
             <path id="c6" class="vw" data-dx="689" data-dy="849" />
-            <image id="d6" class="digit" mask="url(#m6)" href="./assets/year-6.svg" xlink:href="./assets/year-6.svg" x="1273" y="654" width="189" height="310" />
+            <image
+              id="d6"
+              class="digit"
+              mask="url(#m6)"
+              href="./assets/year-6.svg"
+              xlink:href="./assets/year-6.svg"
+              x="1273"
+              y="654"
+              width="189"
+              height="310"
+            />
           </g>
           <g id="chain7">
             <!-- 리본 꼬리 + Fraunces 7 (가로획 → 사선 순서로 그려져요) -->
             <path id="c7" class="vw" data-dx="689" data-dy="849" />
-            <image id="d7" class="digit" mask="url(#m7)" href="./assets/year-7.svg" xlink:href="./assets/year-7.svg" x="1271" y="655" width="184" height="309" />
+            <image
+              id="d7"
+              class="digit"
+              mask="url(#m7)"
+              href="./assets/year-7.svg"
+              xlink:href="./assets/year-7.svg"
+              x="1271"
+              y="655"
+              width="184"
+              height="309"
+            />
           </g>
 
           <!-- bow: every piece starts at the knot, so it can be pulled back into it -->
@@ -122,7 +190,15 @@
       xmlns:xlink="http://www.w3.org/1999/xlink"
     >
       <!-- 검은 202 (왼쪽 위 반쪽) + 붉은 숫자 아래쪽 반 (오른쪽 아래와 같은 숫자를 옮겨 보여줘요) -->
-      <image class="top202" href="./assets/year-202.svg" xlink:href="./assets/year-202.svg" x="47" y="-115" width="549" height="229" />
+      <image
+        class="top202"
+        href="./assets/year-202.svg"
+        xlink:href="./assets/year-202.svg"
+        x="47"
+        y="-115"
+        width="549"
+        height="229"
+      />
       <use href="#d6" xlink:href="#d6" transform="translate(-689 -849)" />
       <use href="#d7" xlink:href="#d7" transform="translate(-689 -849)" />
     </svg>

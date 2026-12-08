@@ -23,6 +23,12 @@ body {
   height: auto;
 }
 
+.text {
+  position: absolute;
+  left: 34px;
+  top: 130px;
+}
+
 /* 리본 67 */
 .stage {
   position: fixed;
@@ -101,7 +107,9 @@ mask path {
   transform: translate(-50%, -50%) scale(var(--sc, 1));
   z-index: 10;
   opacity: 1;
-  transition: opacity var(--sheep-scene-fade) ease, transform var(--sheep-scene-fade) ease;
+  transition:
+    opacity var(--sheep-scene-fade) ease,
+    transform var(--sheep-scene-fade) ease;
 }
 .redstar {
   cursor: pointer;
@@ -112,7 +120,9 @@ mask path {
   z-index: 20;
   opacity: 1;
   pointer-events: none; /* .ready 가 붙은 뒤에만 클릭 */
-  transition: opacity var(--sheep-scene-fade) ease, transform var(--sheep-scene-fade) ease;
+  transition:
+    opacity var(--sheep-scene-fade) ease,
+    transform var(--sheep-scene-fade) ease;
 }
 .redstar.ready {
   pointer-events: auto;
@@ -291,8 +301,16 @@ mask path {
   bottom: 0;
   left: 0;
   /* 날개 밖으로 글씨가 나가지 않게 (직선 근사, 곡률보다 살짝 안쪽) */
-  -webkit-clip-path: polygon(var(--s) 100%, 0 calc(100% - var(--s)), var(--s) calc(100% - var(--s)));
-  clip-path: polygon(var(--s) 100%, 0 calc(100% - var(--s)), var(--s) calc(100% - var(--s)));
+  -webkit-clip-path: polygon(
+    var(--s) 100%,
+    0 calc(100% - var(--s)),
+    var(--s) calc(100% - var(--s))
+  );
+  clip-path: polygon(
+    var(--s) 100%,
+    0 calc(100% - var(--s)),
+    var(--s) calc(100% - var(--s))
+  );
 }
 /* 접힌 종이 뒷면 위의 새해 인사 (접힌 날개 삼각형 안) */
 .curl-text {
@@ -301,7 +319,8 @@ mask path {
   top: calc(100% - var(--s) * 0.72);
   opacity: var(--t);
   color: #8e2a2a; /* 사이트 잉크색 */
-  font-family: "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
+  font-family:
+    "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 600;
   font-size: clamp(12px, calc(var(--s) * 0.058), 23px);
@@ -335,7 +354,8 @@ mask path {
   left: 0;
   z-index: 85;
   /* 영상이 뜨기 전에도 접힌 종이가 바로 보이게 */
-  background: #140e0b url("../assets/opening-poster.jpg") center / cover no-repeat;
+  background: #140e0b url("../assets/opening-poster.jpg") center / cover
+    no-repeat;
   cursor: pointer;
   opacity: 1;
   transition: opacity var(--opening-fade, 600ms) ease;
@@ -401,7 +421,8 @@ mask path {
   -webkit-user-drag: none;
   pointer-events: none;
   /* 붙어 있는 느낌의 살짝 번지는 그림자 */
-  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.5)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
   transition: transform 0.25s ease;
 }
 .opening-sticker-img {
@@ -422,12 +443,14 @@ mask path {
 /* 살짝 들뜨는 hover */
 .opening-sticker:hover:not(.peeling) .opening-sticker-img {
   transform: translateY(-2px) scale(1.035);
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45))
+    drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
 }
 /* (옛 Safari 는 :focus-visible 을 모르면 규칙 전체를 버려서 따로 분리) */
 .opening-sticker:focus-visible .opening-sticker-img {
   transform: translateY(-2px) scale(1.035);
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45))
+    drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
 }
 /* 떼어진 뒤 날아가며 사라져요 */
 .opening-sticker.flyoff {
@@ -441,7 +464,8 @@ mask path {
   }
   to {
     opacity: 0;
-    transform: translate(calc(-50% + 46px), calc(-50% - 84px)) rotate(14deg) scale(1.22);
+    transform: translate(calc(-50% + 46px), calc(-50% - 84px)) rotate(14deg)
+      scale(1.22);
   }
 }
 /* 다시 접힌 뒤: 위에서 살짝 크게 내려와 꾹 눌려 붙어요 */
@@ -455,7 +479,8 @@ mask path {
   }
   55% {
     opacity: 1;
-    transform: translate(-50%, calc(-50% - 4px)) rotate(var(--srot, -3deg)) scale(1.04);
+    transform: translate(-50%, calc(-50% - 4px)) rotate(var(--srot, -3deg))
+      scale(1.04);
   }
   78% {
     transform: translate(-50%, -50%) rotate(var(--srot, -3deg)) scale(0.965);
@@ -469,11 +494,14 @@ mask path {
   animation: sticker-press 0.65s ease-out both;
 }
 @keyframes sticker-press {
-  0%, 55% {
-    filter: drop-shadow(0 14px 9px rgba(0, 0, 0, 0.3)) drop-shadow(0 22px 18px rgba(0, 0, 0, 0.2));
+  0%,
+  55% {
+    filter: drop-shadow(0 14px 9px rgba(0, 0, 0, 0.3))
+      drop-shadow(0 22px 18px rgba(0, 0, 0, 0.2));
   }
   100% {
-    filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.5)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+    filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.5))
+      drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
   }
 }
 /* 오프닝 영상이 덮고 있는 동안 모서리 접힘은 숨겨요 */
