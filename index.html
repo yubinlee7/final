@@ -13,6 +13,7 @@
       src="https://code.jquery.com/jquery-4.0.0.min.js"
       integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao="
       crossorigin="anonymous"
+      defer
     ></script>
     <!-- 4. My JavaScript : 우리가 작성한 스크립트 코드 연결 -->
     <script src="./js/script.js" defer></script>
@@ -47,9 +48,8 @@
         <img class="opening-sticker-img" src="./assets/sticker.png" alt="Happy New Year" draggable="false" />
       </button>
     </div>
-    <!-- 숫자 -->
-    <img class="top202" src="./assets/202top.png" />
-    <img class="bottom202" src="./assets/202bottom.png" />
+    <!-- 숫자: Fraunces(Italic, 600, opsz 144)를 거친 잉크 질감의 벡터로 만든 이미지예요 (assets/year-*.svg).
+         오른쪽 아래 반쪽은 #scene 안, 왼쪽 위 반쪽은 #sceneTL 안에 있어요 -->
 
     <!-- 장식 -->
     <img class="decoration" src="./assets/decoration.png" />
@@ -69,37 +69,32 @@
           <clipPath id="frame">
             <rect x="0" y="0" width="1512" height="861" />
           </clipPath>
+          <!-- 붉은 숫자를 리본이 그리는 것처럼 드러내는 마스크 (script.js 가 점을 이어 그려요) -->
+          <mask id="m6" maskUnits="userSpaceOnUse" x="1150" y="600" width="400" height="450">
+            <path id="k6" data-dx="689" data-dy="849" />
+          </mask>
+          <mask id="m7" maskUnits="userSpaceOnUse" x="1150" y="600" width="400" height="450">
+            <path id="k7a" data-dx="689" data-dy="849" />
+          </mask>
         </defs>
-        <!-- static background (everything that is not red) -->
+        <!-- 검은 202 (오른쪽 아래 반쪽) -->
+        <image class="bottom202" href="./assets/year-202.svg" xlink:href="./assets/year-202.svg" x="736" y="734" width="549" height="229" />
 
         <g class="ink" clip-path="url(#frame)">
           <!-- Ribbon tail + digit (filled, variable width).
              script.js builds each shape from a centerline + width list (data.js).
              The digit is split across the picture (bottom-right = top half,
              top-left = bottom half), so the same shape is shown twice:
-             as-is, and shifted by (-dx, -861) with <use>. Both always match. -->
+             as-is, and shifted by (-dx, -dy) with <use> in #sceneTL. Both always match. -->
           <g id="chain6">
-            <path id="c6" class="vw" data-dx="733" data-dy="861" />
-            <use href="#c6" xlink:href="#c6" transform="translate(-733 -861)" />
+            <!-- 리본 꼬리 + Fraunces 6 (마스크로 그려져요) -->
+            <path id="c6" class="vw" data-dx="689" data-dy="849" />
+            <image id="d6" class="digit" mask="url(#m6)" href="./assets/year-6.svg" xlink:href="./assets/year-6.svg" x="1273" y="654" width="189" height="310" />
           </g>
           <g id="chain7">
-            <!-- tail + bar (meets the curve from the left) -->
-            <path id="c7" class="vw" data-dx="728" data-dy="861" />
-            <use href="#c7" xlink:href="#c7" transform="translate(-728 -861)" />
-            <!-- diagonal (v6 cut / TL half; both halves stay in sync) -->
-            <path id="c7d" class="vw" data-dx="728" data-dy="861" />
-            <use
-              href="#c7d"
-              xlink:href="#c7d"
-              transform="translate(-728 -861)"
-            />
-            <!-- flick: the diagonal's continuation, on top at the corner -->
-            <path id="c7f" class="vw" data-dx="728" data-dy="861" />
-            <use
-              href="#c7f"
-              xlink:href="#c7f"
-              transform="translate(-728 -861)"
-            />
+            <!-- 리본 꼬리 + Fraunces 7 (가로획 → 사선 순서로 그려져요) -->
+            <path id="c7" class="vw" data-dx="689" data-dy="849" />
+            <image id="d7" class="digit" mask="url(#m7)" href="./assets/year-7.svg" xlink:href="./assets/year-7.svg" x="1271" y="655" width="184" height="309" />
           </g>
 
           <!-- bow: every piece starts at the knot, so it can be pulled back into it -->
@@ -126,10 +121,10 @@
       xmlns="http://www.w3.org/2000/svg"
       xmlns:xlink="http://www.w3.org/1999/xlink"
     >
-      <use href="#c6" xlink:href="#c6" transform="translate(-733 -861)" />
-      <use href="#c7" xlink:href="#c7" transform="translate(-728 -861)" />
-      <use href="#c7d" xlink:href="#c7d" transform="translate(-728 -861)" />
-      <use href="#c7f" xlink:href="#c7f" transform="translate(-728 -861)" />
+      <!-- 검은 202 (왼쪽 위 반쪽) + 붉은 숫자 아래쪽 반 (오른쪽 아래와 같은 숫자를 옮겨 보여줘요) -->
+      <image class="top202" href="./assets/year-202.svg" xlink:href="./assets/year-202.svg" x="47" y="-115" width="549" height="229" />
+      <use href="#d6" xlink:href="#d6" transform="translate(-689 -849)" />
+      <use href="#d7" xlink:href="#d7" transform="translate(-689 -849)" />
     </svg>
 
     <!-- 검은 양 -->

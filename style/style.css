@@ -9,25 +9,27 @@ body {
   overflow: hidden;
 }
 
-/* 숫자 */
-.top202 {
-  position: absolute;
-}
-.bottom202 {
-  position: absolute;
-  bottom: 0px;
-  right: 180px;
+/* 숫자: 이제 SVG(#scene / #sceneTL) 안의 이미지예요. 위에서 별이 생기지 않게 클릭은 받아요 */
+#sceneTL .top202 {
+  pointer-events: auto;
 }
 
+/* 좌측 하단 꾸밈 (원본 862 x 608 → 82.6%) */
 .decoration {
   position: absolute;
-  bottom: 0px;
+  left: 34px;
+  bottom: 18px;
+  width: 712px;
+  height: auto;
 }
 
 /* 리본 67 */
 .stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
   place-items: center;
 }
@@ -51,6 +53,12 @@ body {
 }
 #sceneTL use {
   fill: var(--ink, #8e2a2a);
+}
+
+/* 마스크 안의 점들은 흰색이어야 숫자가 보여요 */
+mask path {
+  fill: #fff;
+  stroke: none;
 }
 
 .ink path,
@@ -162,7 +170,10 @@ body {
 .candle-dark,
 .candle-glow {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none; /* 클릭을 막지 않게 */
 }
 /* 종이 질감 */
@@ -199,7 +210,10 @@ body {
 /* 빈 곳 클릭 시 생기는 점묘 별 */
 .click-stars {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
   z-index: 40; /* 촛불(90+)보다 아래, 별이 촛불에 비치도록 */
 }
@@ -261,7 +275,10 @@ body {
 }
 .curl-art {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -269,7 +286,10 @@ body {
 }
 .curl-flap-clip {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   /* 날개 밖으로 글씨가 나가지 않게 (직선 근사, 곡률보다 살짝 안쪽) */
   -webkit-clip-path: polygon(var(--s) 100%, 0 calc(100% - var(--s)), var(--s) calc(100% - var(--s)));
   clip-path: polygon(var(--s) 100%, 0 calc(100% - var(--s)), var(--s) calc(100% - var(--s)));
@@ -309,7 +329,10 @@ body {
    → 오프닝 영상에도 사이트와 똑같이 촛불 어둠·빛이 비쳐서, 바뀔 때 밝기 차이가 없어요 */
 .opening {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 85;
   /* 영상이 뜨기 전에도 접힌 종이가 바로 보이게 */
   background: #140e0b url("../assets/opening-poster.jpg") center / cover no-repeat;
@@ -321,7 +344,10 @@ body {
 }
 .opening-video {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -352,7 +378,7 @@ body {
   left: var(--sx, 50.5%);
   top: var(--sy, 50%);
   width: var(--sw, 170px);
-  aspect-ratio: 447 / 276;
+  height: calc(var(--sw, 170px) * 276 / 447);
   margin: 0;
   padding: 0;
   border: 0;
@@ -394,7 +420,11 @@ body {
   display: block;
 }
 /* 살짝 들뜨는 hover */
-.opening-sticker:hover:not(.peeling) .opening-sticker-img,
+.opening-sticker:hover:not(.peeling) .opening-sticker-img {
+  transform: translateY(-2px) scale(1.035);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+}
+/* (옛 Safari 는 :focus-visible 을 모르면 규칙 전체를 버려서 따로 분리) */
 .opening-sticker:focus-visible .opening-sticker-img {
   transform: translateY(-2px) scale(1.035);
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
